@@ -20,26 +20,15 @@ node gateway.mjs
 
 ## 持续部署
 
-现有 `decision-models-atlas` Pages 项目采用 Direct Upload，不能原地切换成原生 Git 集成。使用 GitHub Actions + Wrangler，保留现有项目及自定义域名。`.github/workflows/deploy.yml` 在 PR 运行校验，在 `main` push 或手动触发时校验并部署。仅发布明确列出的四个公开文件，不发布仓库其余内容。
+默认使用 [Cloudflare Pages 原生 GitHub 集成](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/)。项目 `decision-models` 监听本仓库，推送到 `main` 自动发布，其他分支用于预览。GitHub Actions 只运行 CI，无需配置 Cloudflare 部署密钥。
 
-首次配置：创建公开仓库 `calvingit/decision-models-atlas`；在 Cloudflare 创建自定义 API Token，权限 `Account > Cloudflare Pages > Edit`，资源限目标账户。注意该权限可涉及该账户下的其他 Pages 项目。将 token 和账户 ID 分别设置为 GitHub Actions Secrets `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`。不要写入源代码或提交记录。
-
-若已安装并登录 GitHub CLI，可在解压后的项目目录执行：
+Pages 在仓库根目录运行以下命令，任一校验失败都会停止构建。发布目录为 `dist`，文件清单见 `scripts/build.mjs`。
 
 ```sh
-git init -b main
-git add .
-git commit -m 'Import Decision Models Atlas V3 and Pages CI'
-gh repo create calvingit/decision-models-atlas --public --source=. --remote=origin
-gh secret set CLOUDFLARE_ACCOUNT_ID --repo calvingit/decision-models-atlas
-gh secret set CLOUDFLARE_API_TOKEN --repo calvingit/decision-models-atlas
-git push -u origin main
-gh run watch --repo calvingit/decision-models-atlas
+node scripts/check.mjs && node test-gateway.mjs && node scripts/build.mjs
 ```
 
-若仓库已经存在，跳过 `gh repo create`，并先检查远程分支，避免覆盖已有历史。首次上线需确认 Actions 任务成功、Cloudflare production deployment commit 对应，以及两个公开页面实际访问正常。
-
-参考：[Cloudflare 官方 CI 部署文档](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/)。
+迁移时先验证新项目，再切换自定义域名。原 Direct Upload 项目 `decision-models-atlas` 保留用于回退。
 
 ## 注意
 
